@@ -60,7 +60,7 @@ header p{margin-top:18px; color:var(--mute); font-size:16px}
 .verdict.ok{color:var(--ok); text-shadow:3px 3px 0 #0b4a37}
 .verdict.no{color:var(--hot); text-shadow:3px 3px 0 #5a1530}
 
-/* Skala wie ein Koordinatensystem */
+/* Skala */
 .axis{
   position:relative; width:100%; display:grid; grid-template-columns:repeat(10,1fr);
   gap:clamp(3px,1.1vw,12px); padding:84px 10px 0;
@@ -122,7 +122,7 @@ header p{margin-top:18px; color:var(--mute); font-size:16px}
 <main>
   <header>
     <h1>Zahlenraten</h1>
-    <p>Ich denke an eine Zahl von 1 bis 10. Wähle sie auf der Skala.</p>
+    <p>Ich denke an eine Zahl von 1 bis 10. An welche denke ich?</p>
   </header>
 
   <section class="stage">
@@ -140,4 +140,7 @@ header p{margin-top:18px; color:var(--mute); font-size:16px}
 <script src="animation.js"></script>
 <script src="function.js"></script>
 </body>
+<footer style="margin-top: auto; padding: 20px; text-align: center; color: var(--mute); font-size: 12px; font-family: var(--ui);">
+  <p>Ein Schulprojekt von David & Sami &copy; 2026</p>
+</footer>
 </html>
