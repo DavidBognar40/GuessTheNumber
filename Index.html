@@ -127,6 +127,23 @@ header p{margin-top:18px; color:var(--mute); font-size:16px}
   <div class="text-center mb-3">
   <span class="badge bg-warning text-dark font-monospace">Retro Edition v1.0</span>
 </div>
+<!-- Aufklappbare Spielregeln (Bootstrap Collapse) -->
+<div class="mb-3 text-center" style="width: min(560px, 86vw);">
+  <button class="btn btn-sm btn-outline-warning" type="button" data-bs-toggle="collapse" data-bs-target="#rulesBox" aria-expanded="false" aria-controls="rulesBox" style="font-family: var(--px); font-size: 10px;">
+    📜 Spielregeln anzeigen
+  </button>
+  <div class="collapse mt-2" id="rulesBox">
+    <div class="p-3 text-start" style="background: var(--panel); border: 2px solid var(--line); font-size: 13px; color: var(--ink);">
+      <strong style="color: var(--yellow);">So funktioniert's:</strong>
+      <ul class="mb-0 mt-1 ps-3">
+        <li>Klicke auf eine Zahl von <strong>1 bis 10</strong>.</li>
+        <li>Liegst du falsch, lacht dich das Emoji aus und deine Fehlversuche steigen.</li>
+        <li>Ziel: Sammle so viele Fehlversuche wie möglich für den Highscore!</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
   <section class="stage">
     <div class="bubble" aria-live="polite"><span id="say"></span></div>
