@@ -12,4 +12,4 @@ Retro-Zahlenratespiel (1–10) ohne Backend mit LocalStorage (`zahlenraten-v1`).
 2. Zahl von 1 bis 10 anklicken.
 
 ## Team
-- [Dein Name] & [Partner-Name]
+- David Bognar & Sami Ekmecic
