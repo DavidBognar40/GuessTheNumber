@@ -310,3 +310,5 @@
   renderHud();
   Anim.speak('Ich denke an eine Zahl. Viel Spaß beim Scheitern.');
 })();
+
+window.toggleBgMusic = toggleBgMusic;
