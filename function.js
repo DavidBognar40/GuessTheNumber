@@ -51,12 +51,12 @@
   let bgTimer = null;
   let bgEnabled = true;
 
-  function getAudioCtx() {
+  function getAudioCtx(forceResume = false) {
     if (typeof window === 'undefined') return null;
     const Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return null;
     if (!audioCtx) audioCtx = new Ctx();
-    if (audioCtx.state === 'suspended') {
+    if (forceResume || audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
     return audioCtx;
@@ -125,17 +125,23 @@
     }
   }
 
+  // Klares 8-Bit-Pixel-Lachen mit genervt-spöttischem Unterton bei jedem Fehlversuch
   function playSmileyLaughRandom() {
-    const syllables = 4 + Math.floor(Math.random() * 2); // 4 bis 5 "Ha"-Silben
-    const basePitch = 520 + Math.random() * 120;
-    let cursor = 0.24;
+    const syllables = 4; // Klare "Ha - ha - ha - ha"-Kadenz
+    const basePitch = 580 + Math.random() * 90;
+    let cursor = 0.16;
 
     for (let i = 0; i < syllables; i++) {
-      const pitch = basePitch + (i % 2 === 0 ? 0 : 125);
-      tone(pitch, cursor, 0.08, 'square', 0.085, pitch * 1.16);
-      tone(pitch * 0.72, cursor + 0.05, 0.055, 'triangle', 0.065, pitch * 0.58);
+      // Genervt-lachende Kurve: erst hoch (Pixel-Ha), dann leicht genervt abfallend
+      const pitch = basePitch + (i % 2 === 0 ? 0 : 110) - i * 22;
+      tone(pitch, cursor, 0.085, 'square', 0.095, pitch * 1.14);
+      tone(pitch * 0.68, cursor + 0.045, 0.065, 'sawtooth', 0.065, pitch * 0.46);
       cursor += 0.125;
     }
+
+    // Genervtes Seufz-Lachen am Ende ("heh-ugh")
+    tone(420, cursor + 0.02, 0.09, 'square', 0.08, 310);
+    tone(260, cursor + 0.12, 0.14, 'sawtooth', 0.07, 155);
   }
 
   function startBgMusic() {
@@ -146,8 +152,11 @@
     const tick = () => {
       if (!bgEnabled) return;
       const ctx = getAudioCtx();
-      if (!ctx || ctx.state !== 'running') return;
-      tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.045);
+      if (!ctx) return;
+      if (ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.055);
       idx++;
     };
 
@@ -173,7 +182,7 @@
   function toggleBgMusic() {
     bgEnabled = !bgEnabled;
     if (bgEnabled) {
-      getAudioCtx();
+      getAudioCtx(true);
       startBgMusic();
     } else {
       stopBgMusic();
@@ -185,18 +194,21 @@
   function initAutoBgMusic() {
     updateMusicUi();
     if (bgEnabled) {
+      getAudioCtx(true);
       startBgMusic();
     }
     const unlock = () => {
       if (!bgEnabled) return;
-      const ctx = getAudioCtx();
-      if (ctx && ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
+      getAudioCtx(true);
+      if (!bgTimer) {
+        startBgMusic();
+      } else {
+        tone(130.81, 0, 0.16, 'triangle', 0.05);
       }
-      if (!bgTimer) startBgMusic();
     };
     addEventListener('pointerdown', unlock, { passive: true });
     addEventListener('keydown', unlock, { passive: true });
+    addEventListener('touchstart', unlock, { passive: true });
   }
 
   function playSound(type) {
@@ -247,7 +259,7 @@
       const mb = parseFloat(getComputedStyle(cardB).marginBottom);
       if (!Number.isNaN(mb) && mb > 0) return `${mb}px`;
     }
-    return '16px';
+    return '14px';
   }
 
   function setupSettingsUi() {
@@ -273,15 +285,17 @@
       width: '100%',
       marginTop: equalGap,
       marginBottom: '0px',
-      padding: refStyle ? refStyle.padding : '12px 14px',
-      background: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
-      backgroundColor: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
-      border: refStyle ? refStyle.border : '2px solid rgba(130, 145, 220, 0.45)',
-      borderRadius: refStyle ? refStyle.borderRadius : '10px',
-      boxShadow: refStyle && refStyle.boxShadow !== 'none' ? refStyle.boxShadow : '0 4px 0 rgba(10, 12, 30, 0.7)',
-      color: labelStyle ? labelStyle.color : '#cbd5e1',
+      padding: refStyle ? refStyle.padding : '14px 18px',
+      background: refStyle ? refStyle.backgroundColor : '#241a47',
+      backgroundColor: refStyle ? refStyle.backgroundColor : '#241a47',
+      border: refStyle ? refStyle.border : 'none',
+      borderRadius: refStyle ? refStyle.borderRadius : '0px',
+      boxShadow: refStyle && refStyle.boxShadow !== 'none'
+        ? refStyle.boxShadow
+        : '0 -4px 0 0 #4a3b88, 0 4px 0 0 #4a3b88, -4px 0 0 0 #4a3b88, 4px 0 0 0 #4a3b88',
+      color: labelStyle ? labelStyle.color : '#a99dd1',
       fontFamily: labelStyle ? labelStyle.fontFamily : (refStyle ? refStyle.fontFamily : 'inherit'),
-      fontSize: labelStyle ? labelStyle.fontSize : '13px',
+      fontSize: labelStyle ? labelStyle.fontSize : '11px',
       fontWeight: labelStyle ? labelStyle.fontWeight : '700',
       letterSpacing: labelStyle ? labelStyle.letterSpacing : '0.04em',
       cursor: 'pointer',
@@ -315,7 +329,7 @@
     } else {
       Object.assign(openBtn.style, {
         position: 'fixed',
-        left: '16px',
+        left: '20px',
         bottom: '28px',
         width: 'auto',
         zIndex: '9990'
@@ -440,7 +454,7 @@
   /* ---------- Spiellogik ---------- */
   function guess(n) {
     if (state.busy || state.tried.has(n)) return;
-    getAudioCtx();
+    getAudioCtx(true);
     state.busy = true;
     axis.classList.add('busy');
     const slot = slots[n - 1];
@@ -471,7 +485,7 @@
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
     } else {
-      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + Sound
+      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + klares Pixel-Lachen & genervt-Lachen
       state.streak++;
       state.tried.add(n);
       save();
