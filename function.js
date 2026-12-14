@@ -22,6 +22,11 @@
 function isValidGuess(val) {
   return Number.isInteger(val) && val >= 1 && val <= 10;
 }
+
+function compareGuess(guess, secret) {
+    if (guess === secret) return 'hit';
+    return guess < secret ? 'low' : 'high';
+  }
   
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
