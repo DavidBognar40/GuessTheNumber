@@ -125,20 +125,6 @@
     }
   }
 
-  function playSmileyLaughRandom() {
-    const syllables = 3 + Math.floor(Math.random() * 3); // 3 bis 5 Silben
-    const basePitch = 460 + Math.random() * 140;
-    let cursor = 0;
-
-    for (let i = 0; i < syllables; i++) {
-      const step = 0.09 + Math.random() * 0.04;
-      const pitch = basePitch + (i % 2 === 0 ? 0 : 110 + Math.random() * 60);
-      tone(pitch, cursor, 0.065, 'square', 0.055, pitch * 1.08);
-      tone(pitch * 0.85, cursor + 0.045, 0.045, 'square', 0.035);
-      cursor += step;
-    }
-  }
-
   function startBgMusic() {
     if (bgTimer) return;
     const notes = [130.81, 164.81, 196.00, 164.81, 146.83, 174.61, 220.00, 174.61];
@@ -163,6 +149,14 @@
     }
   }
 
+  function updateMusicUi() {
+    const btn = $('#settingsMusicToggle');
+    if (btn) {
+      btn.textContent = bgEnabled ? 'AN' : 'AUS';
+      btn.setAttribute('aria-pressed', String(bgEnabled));
+    }
+  }
+
   function toggleBgMusic() {
     bgEnabled = !bgEnabled;
     if (bgEnabled) {
@@ -171,6 +165,7 @@
     } else {
       stopBgMusic();
     }
+    updateMusicUi();
     return bgEnabled;
   }
 
@@ -180,12 +175,106 @@
         playWrongRandom();
       } else if (type === 'win' || type === 'annoyed') {
         playWinRandom();
-      } else if (type === 'smileyLaugh' || type === 'laugh') {
-        playSmileyLaughRandom();
       } else if (type === 'bgToggle') {
         toggleBgMusic();
       }
     } catch {}
+  }
+
+  /* ---------- Einstellungen & Overlay ---------- */
+  function setupSettingsUi() {
+    const hud = $('.hud');
+    const openBtn = document.createElement('button');
+    openBtn.id = 'settingsBtn';
+    openBtn.type = 'button';
+    openBtn.textContent = 'Einstellungen';
+    Object.assign(openBtn.style, {
+      marginTop: '10px',
+      width: '100%',
+      padding: '8px 10px',
+      borderRadius: '8px',
+      border: '1px solid rgba(168, 185, 255, 0.28)',
+      background: 'rgba(20, 24, 58, 0.85)',
+      color: '#f8fafc',
+      fontFamily: 'inherit',
+      fontSize: '12px',
+      cursor: 'pointer'
+    });
+
+    if (hud) {
+      hud.append(openBtn);
+    } else {
+      Object.assign(openBtn.style, {
+        position: 'fixed',
+        left: '16px',
+        bottom: '28px',
+        width: 'auto',
+        zIndex: '9990'
+      });
+      document.body.append(openBtn);
+    }
+
+    const overlay = document.createElement('div');
+    overlay.id = 'settingsOverlay';
+    Object.assign(overlay.style, {
+      position: 'fixed',
+      inset: '0',
+      background: 'rgba(5, 8, 22, 0.72)',
+      display: 'none',
+      alignItems: 'center',
+      justifyContent: 'center',
+      zIndex: '9999',
+      padding: '16px'
+    });
+
+    const box = document.createElement('div');
+    Object.assign(box.style, {
+      width: '100%',
+      maxWidth: '340px',
+      background: '#111636',
+      border: '1px solid rgba(168, 185, 255, 0.35)',
+      borderRadius: '12px',
+      padding: '18px',
+      color: '#f8fafc',
+      boxShadow: '0 16px 40px rgba(0, 0, 0, 0.55)',
+      fontFamily: 'inherit'
+    });
+
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <strong style="font-size:15px;">Einstellungen</strong>
+        <button id="settingsCloseBtn" type="button" aria-label="Schließen" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;">✕</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:12px;">
+        <span style="font-size:13px;">Hintergrundmusik</span>
+        <button id="settingsMusicToggle" type="button" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.3);background:#26316b;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">AUS</button>
+      </div>
+      <div style="padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;line-height:1.5;color:#cbd5e1;">
+        <div style="color:#f8fafc;font-weight:600;margin-bottom:2px;">Inhaber</div>
+        <div>David &amp; Sami</div>
+      </div>
+    `;
+
+    overlay.append(box);
+    document.body.append(overlay);
+
+    const openOverlay = () => {
+      updateMusicUi();
+      overlay.style.display = 'flex';
+    };
+    const closeOverlay = () => {
+      overlay.style.display = 'none';
+    };
+
+    openBtn.addEventListener('click', openOverlay);
+    $('#settingsCloseBtn', box).addEventListener('click', closeOverlay);
+    $('#settingsMusicToggle', box).addEventListener('click', toggleBgMusic);
+    overlay.addEventListener('click', e => {
+      if (e.target === overlay) closeOverlay();
+    });
+    addEventListener('keydown', e => {
+      if (e.key === 'Escape' && overlay.style.display === 'flex') closeOverlay();
+    });
   }
 
   function renderHud(bumpWhich) {
@@ -268,7 +357,7 @@
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
     } else {
-      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + Sound
+      // FALSCH: Serie +1, Zahl sperren, Emoji lacht (ohne Lachen-Sound) + Fehl-Sound
       state.streak++;
       state.tried.add(n);
       save();
@@ -278,7 +367,6 @@
       Anim.verdict('FALSCH!', false);
       updateCompanion('laugh', mock(n));
       playSound('wrong');
-      playSound('smileyLaugh');
       Anim.burst(x, y, false);
       Anim.shake();
       renderHud('streak');
@@ -306,6 +394,7 @@
   }
 
   /* ---------- Start ---------- */
+  setupSettingsUi();
   Anim.setMood('idle');
   renderHud();
   Anim.speak('Ich denke an eine Zahl. Viel Spaß beim Scheitern.');
