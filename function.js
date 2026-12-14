@@ -126,16 +126,16 @@
   }
 
   function playSmileyLaughRandom() {
-    const syllables = 3 + Math.floor(Math.random() * 3); // 3 bis 5 Silben
-    const basePitch = 460 + Math.random() * 140;
-    let cursor = 0;
+    // Startet leicht versetzt nach dem Fehl-Ton, damit das Lachen klar als eigener Sound hörbar ist
+    const syllables = 4 + Math.floor(Math.random() * 2); // 4 bis 5 "Ha"-Silben
+    const basePitch = 520 + Math.random() * 120;
+    let cursor = 0.24;
 
     for (let i = 0; i < syllables; i++) {
-      const step = 0.09 + Math.random() * 0.04;
-      const pitch = basePitch + (i % 2 === 0 ? 0 : 110 + Math.random() * 60);
-      tone(pitch, cursor, 0.065, 'square', 0.055, pitch * 1.08);
-      tone(pitch * 0.85, cursor + 0.045, 0.045, 'square', 0.035);
-      cursor += step;
+      const pitch = basePitch + (i % 2 === 0 ? 0 : 125);
+      tone(pitch, cursor, 0.08, 'square', 0.085, pitch * 1.16);
+      tone(pitch * 0.72, cursor + 0.05, 0.055, 'triangle', 0.065, pitch * 0.58);
+      cursor += 0.125;
     }
   }
 
@@ -197,8 +197,24 @@
     } catch {}
   }
 
-  /* ---------- Einstellungen & Overlay im Retro-Look ---------- */
+  /* ---------- UI bereinigen & Einstellungen-Overlay ---------- */
+  function hideUnwantedLabels() {
+    const footer = $('footer');
+    if (footer) footer.style.display = 'none';
+
+    document.querySelectorAll('body *').forEach(el => {
+      if (el.children.length === 0 && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') {
+        const txt = (el.textContent || '').trim();
+        if (txt.includes('Retro Edition v1.0') || txt.includes('Schulprojekt von David')) {
+          el.style.display = 'none';
+        }
+      }
+    });
+  }
+
   function setupSettingsUi() {
+    hideUnwantedLabels();
+
     const hud = $('.hud');
     const refCard = streakBlock || bestBlock;
     const refStyle = refCard ? getComputedStyle(refCard) : null;
@@ -300,9 +316,9 @@
         <span style="font-size:12px;letter-spacing:0.03em;">Musik</span>
         <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AUS</button>
       </div>
-      <div style="padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);font-size:12px;line-height:1.55;color:#cbd5e1;">
-        <div style="color:#fbbf24;font-weight:700;margin-bottom:3px;font-size:11px;letter-spacing:0.04em;">INHABER</div>
-        <div>David &amp; Sami</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);font-size:12px;color:#cbd5e1;">
+        <span style="color:#fbbf24;font-weight:700;font-size:11px;letter-spacing:0.04em;">VERSION</span>
+        <span>v1.0</span>
       </div>
     `;
 
