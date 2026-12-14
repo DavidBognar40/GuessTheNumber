@@ -49,7 +49,7 @@
   /* ---------- Audio / Retro SFX ---------- */
   let audioCtx = null;
   let bgTimer = null;
-  let bgEnabled = false;
+  let bgEnabled = true;
 
   function getAudioCtx() {
     if (typeof window === 'undefined') return null;
@@ -126,7 +126,6 @@
   }
 
   function playSmileyLaughRandom() {
-    // Startet leicht versetzt nach dem Fehl-Ton, damit das Lachen klar als eigener Sound hörbar ist
     const syllables = 4 + Math.floor(Math.random() * 2); // 4 bis 5 "Ha"-Silben
     const basePitch = 520 + Math.random() * 120;
     let cursor = 0.24;
@@ -147,7 +146,7 @@
     const tick = () => {
       if (!bgEnabled) return;
       const ctx = getAudioCtx();
-      if (!ctx) return;
+      if (!ctx || ctx.state !== 'running') return;
       tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.045);
       idx++;
     };
@@ -183,6 +182,23 @@
     return bgEnabled;
   }
 
+  function initAutoBgMusic() {
+    updateMusicUi();
+    if (bgEnabled) {
+      startBgMusic();
+    }
+    const unlock = () => {
+      if (!bgEnabled) return;
+      const ctx = getAudioCtx();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+      if (!bgTimer) startBgMusic();
+    };
+    addEventListener('pointerdown', unlock, { passive: true });
+    addEventListener('keydown', unlock, { passive: true });
+  }
+
   function playSound(type) {
     try {
       if (type === 'wrong' || type === 'fail') {
@@ -203,13 +219,35 @@
     if (footer) footer.style.display = 'none';
 
     document.querySelectorAll('body *').forEach(el => {
-      if (el.children.length === 0 && el.tagName !== 'SCRIPT' && el.tagName !== 'STYLE') {
-        const txt = (el.textContent || '').trim();
-        if (txt.includes('Retro Edition v1.0') || txt.includes('Schulprojekt von David')) {
-          el.style.display = 'none';
-        }
+      if (el.id === 'settingsOverlay' || el.closest('#settingsOverlay')) return;
+      if (el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      const txt = (el.textContent || '').trim();
+      const isLeafLike = el.children.length === 0 || el.tagName === 'FOOTER';
+      if (isLeafLike && (txt.includes('Retro Edition v1.0') || txt.includes('Schulprojekt von David'))) {
+        el.style.display = 'none';
       }
     });
+  }
+
+  function getEqualCardGap(hud, cardA, cardB) {
+    if (hud) {
+      const hudStyle = getComputedStyle(hud);
+      const rowGap = parseFloat(hudStyle.rowGap || hudStyle.gap);
+      if (!Number.isNaN(rowGap) && rowGap > 0) {
+        return `${rowGap}px`;
+      }
+    }
+    if (cardA && cardB) {
+      const rA = cardA.getBoundingClientRect();
+      const rB = cardB.getBoundingClientRect();
+      const diff = Math.round(rB.top - rA.bottom);
+      if (diff > 0) return `${diff}px`;
+    }
+    if (cardB) {
+      const mb = parseFloat(getComputedStyle(cardB).marginBottom);
+      if (!Number.isNaN(mb) && mb > 0) return `${mb}px`;
+    }
+    return '16px';
   }
 
   function setupSettingsUi() {
@@ -220,6 +258,7 @@
     const refStyle = refCard ? getComputedStyle(refCard) : null;
     const labelEl = refCard ? refCard.querySelector('.label, small, span, p') : null;
     const labelStyle = labelEl ? getComputedStyle(labelEl) : null;
+    const equalGap = getEqualCardGap(hud, bestBlock, streakBlock);
 
     const openBtn = document.createElement('button');
     openBtn.id = 'settingsBtn';
@@ -232,7 +271,8 @@
       alignItems: 'center',
       justifyContent: 'center',
       width: '100%',
-      marginTop: '10px',
+      marginTop: equalGap,
+      marginBottom: '0px',
       padding: refStyle ? refStyle.padding : '12px 14px',
       background: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
       backgroundColor: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
@@ -266,6 +306,9 @@
     if (hud) {
       hud.style.display = 'flex';
       hud.style.flexDirection = 'column';
+      hud.style.gap = '0px';
+      if (bestBlock) bestBlock.style.marginBottom = equalGap;
+      if (streakBlock) streakBlock.style.marginBottom = '0px';
       hud.append(openBtn);
     } else if (refCard && refCard.parentElement) {
       refCard.parentElement.append(openBtn);
@@ -314,11 +357,15 @@
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);margin-bottom:12px;">
         <span style="font-size:12px;letter-spacing:0.03em;">Musik</span>
-        <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AUS</button>
+        <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AN</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);font-size:12px;color:#cbd5e1;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);margin-bottom:12px;font-size:12px;color:#cbd5e1;">
         <span style="color:#fbbf24;font-weight:700;font-size:11px;letter-spacing:0.04em;">VERSION</span>
         <span>v1.0</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);font-size:12px;color:#cbd5e1;">
+        <span style="color:#fbbf24;font-weight:700;font-size:11px;letter-spacing:0.04em;">INHABER</span>
+        <span>David &amp; Sami</span>
       </div>
     `;
 
@@ -463,6 +510,7 @@
 
   /* ---------- Start ---------- */
   setupSettingsUi();
+  initAutoBgMusic();
   Anim.setMood('idle');
   renderHud();
   Anim.speak('Ich denke an eine Zahl. Viel Spaß beim Scheitern.');
