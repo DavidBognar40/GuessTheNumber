@@ -5,6 +5,13 @@
         bestBlock = $('#bestBlock'), streakBlock = $('#streakBlock');
   const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
+  // Textmarkierung im Spiel verhindern
+  document.addEventListener('selectstart', e => {
+    if (!e.target.closest('input, textarea, [contenteditable="true"]')) {
+      e.preventDefault();
+    }
+  });
+
   /* ---------- Spielstand ---------- */
   const KEY = 'zahlenraten-v1';
   const saved = (() => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { return {}; } })();
@@ -49,7 +56,7 @@
   /* ---------- Audio / Retro SFX ---------- */
   let audioCtx = null;
   let bgTimer = null;
-  let bgEnabled = true;
+  let bgEnabled = false;
 
   function getAudioCtx(forceResume = false) {
     if (typeof window === 'undefined') return null;
@@ -64,7 +71,7 @@
 
   function tone(freq, startOffset, duration, wave = 'square', gainVal = 0.06, slideToFreq = null) {
     const ctx = getAudioCtx();
-    if (!ctx) return;
+    if (!ctx || ctx.state !== 'running') return;
     const now = ctx.currentTime + startOffset;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -125,7 +132,6 @@
     }
   }
 
-  // Klares 8-Bit-Pixel-Lachen mit genervt-spöttischem Unterton bei jedem Fehlversuch
   function playSmileyLaughRandom() {
     const syllables = 4;
     const basePitch = 580 + Math.random() * 90;
@@ -142,7 +148,6 @@
     tone(260, cursor + 0.12, 0.14, 'sawtooth', 0.07, 155);
   }
 
-  // Genervter Emoji-Sound ("Tch / grr-ugh"), wenn das Emoji genervt reagiert
   function playAnnoyedSound() {
     tone(310, 0.18, 0.11, 'sawtooth', 0.085, 220);
     tone(235, 0.31, 0.12, 'sawtooth', 0.085, 165);
@@ -191,24 +196,6 @@
     }
     updateMusicUi();
     return bgEnabled;
-  }
-
-  function initAutoBgMusic() {
-    updateMusicUi();
-    if (bgEnabled) {
-      getAudioCtx(true);
-      startBgMusic();
-    }
-    const unlock = () => {
-      if (!bgEnabled) return;
-      getAudioCtx(true);
-      if (!bgTimer) {
-        startBgMusic();
-      }
-    };
-    addEventListener('pointerdown', unlock, { passive: true });
-    addEventListener('keydown', unlock, { passive: true });
-    addEventListener('touchstart', unlock, { passive: true });
   }
 
   function playSound(type) {
@@ -373,7 +360,7 @@
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);margin-bottom:12px;">
         <span style="font-size:12px;letter-spacing:0.03em;">Musik</span>
-        <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AN</button>
+        <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AUS</button>
       </div>
       <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);margin-bottom:12px;font-size:12px;color:#cbd5e1;">
         <span style="color:#fbbf24;font-weight:700;font-size:11px;letter-spacing:0.04em;">VERSION</span>
@@ -461,7 +448,7 @@
     axis.classList.add('busy');
     const slot = slots[n - 1];
     Anim.resetMagnify(slots, slot);
-    Anim.magnify(slot, 1);            // Zahl wird eingelockt
+    Anim.magnify(slot, 1);
     slot.classList.add('locked');
     verdict.textContent = '';
     setTimeout(() => reveal(n, slot), 650);
@@ -473,7 +460,6 @@
     slot.classList.remove('locked');
 
     if (n === state.secret) {
-      // RICHTIG: Highscore prüfen, Serie zurücksetzen, Emoji nervig + Nerven-Sound
       const fails = state.streak;
       const record = fails > state.best;
       if (record) state.best = fails;
@@ -488,7 +474,6 @@
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
     } else {
-      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + klares Pixel-Lachen & genervt-Lachen
       state.streak++;
       state.tried.add(n);
       save();
@@ -527,7 +512,7 @@
 
   /* ---------- Start ---------- */
   setupSettingsUi();
-  initAutoBgMusic();
+  updateMusicUi();
   Anim.setMood('idle');
   renderHud();
   Anim.speak('Ich denke an eine Zahl. Viel Spaß beim Scheitern.');
