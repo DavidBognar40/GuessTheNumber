@@ -31,6 +31,13 @@ function compareGuess(guess, secret) {
 function getTriedCount() {
     return state.tried instanceof Set ? state.tried.size : 0;
   }
+
+function resetSavedScores() {
+    state.best = 0;
+    state.streak = 0;
+    save();
+    renderHud();
+  }
   
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
