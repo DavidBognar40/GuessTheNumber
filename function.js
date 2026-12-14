@@ -38,6 +38,13 @@ function resetSavedScores() {
     save();
     renderHud();
   }
+
+function updateCompanion(mood, text) {
+    if (typeof Anim !== 'undefined') {
+      if (mood && typeof Anim.setMood === 'function') Anim.setMood(mood);
+      if (text && typeof Anim.speak === 'function') Anim.speak(text);
+    }
+  }
   
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
