@@ -146,10 +146,10 @@
 
     const tick = () => {
       if (!bgEnabled) return;
-      if (audioCtx && audioCtx.state === 'running') {
-        tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.022);
-        idx++;
-      }
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.045);
+      idx++;
     };
 
     tick();
@@ -309,4 +309,6 @@
   Anim.setMood('idle');
   renderHud();
   Anim.speak('Ich denke an eine Zahl. Viel Spaß beim Scheitern.');
+
+  window.toggleBgMusic = toggleBgMusic;
 })();
