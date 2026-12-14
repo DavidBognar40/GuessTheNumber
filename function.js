@@ -19,6 +19,10 @@
     try { localStorage.setItem(KEY, JSON.stringify({ best: state.best, streak: state.streak })); } catch {}
   };
 
+function isValidGuess(val) {
+  return Number.isInteger(val) && val >= 1 && val <= 10;
+}
+  
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
     streakEl.textContent = state.streak;
