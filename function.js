@@ -38,6 +38,10 @@ function resetSavedScores() {
     save();
     renderHud();
   }
+
+function getRoundSummary() {
+    return `Versuche: ${getTriedCount()} | Serie: ${state.streak}`;
+  }
   
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
