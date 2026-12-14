@@ -125,6 +125,20 @@
     }
   }
 
+  function playSmileyLaughRandom() {
+    const syllables = 3 + Math.floor(Math.random() * 3); // 3 bis 5 Silben
+    const basePitch = 460 + Math.random() * 140;
+    let cursor = 0;
+
+    for (let i = 0; i < syllables; i++) {
+      const step = 0.09 + Math.random() * 0.04;
+      const pitch = basePitch + (i % 2 === 0 ? 0 : 110 + Math.random() * 60);
+      tone(pitch, cursor, 0.065, 'square', 0.055, pitch * 1.08);
+      tone(pitch * 0.85, cursor + 0.045, 0.045, 'square', 0.035);
+      cursor += step;
+    }
+  }
+
   function startBgMusic() {
     if (bgTimer) return;
     const notes = [130.81, 164.81, 196.00, 164.81, 146.83, 174.61, 220.00, 174.61];
@@ -175,34 +189,70 @@
         playWrongRandom();
       } else if (type === 'win' || type === 'annoyed') {
         playWinRandom();
+      } else if (type === 'smileyLaugh' || type === 'laugh') {
+        playSmileyLaughRandom();
       } else if (type === 'bgToggle') {
         toggleBgMusic();
       }
     } catch {}
   }
 
-  /* ---------- Einstellungen & Overlay ---------- */
+  /* ---------- Einstellungen & Overlay im Retro-Look ---------- */
   function setupSettingsUi() {
     const hud = $('.hud');
+    const refCard = streakBlock || bestBlock;
+    const refStyle = refCard ? getComputedStyle(refCard) : null;
+    const labelEl = refCard ? refCard.querySelector('.label, small, span, p') : null;
+    const labelStyle = labelEl ? getComputedStyle(labelEl) : null;
+
     const openBtn = document.createElement('button');
     openBtn.id = 'settingsBtn';
     openBtn.type = 'button';
-    openBtn.textContent = 'Einstellungen';
+    openBtn.className = refCard ? refCard.className : 'stat';
+    openBtn.innerHTML = `<span>Einstellungen</span>`;
+
     Object.assign(openBtn.style, {
-      marginTop: '10px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'center',
       width: '100%',
-      padding: '8px 10px',
-      borderRadius: '8px',
-      border: '1px solid rgba(168, 185, 255, 0.28)',
-      background: 'rgba(20, 24, 58, 0.85)',
-      color: '#f8fafc',
-      fontFamily: 'inherit',
-      fontSize: '12px',
-      cursor: 'pointer'
+      marginTop: '10px',
+      padding: refStyle ? refStyle.padding : '12px 14px',
+      background: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
+      backgroundColor: refStyle ? refStyle.backgroundColor : 'rgba(20, 24, 58, 0.85)',
+      border: refStyle ? refStyle.border : '2px solid rgba(130, 145, 220, 0.45)',
+      borderRadius: refStyle ? refStyle.borderRadius : '10px',
+      boxShadow: refStyle && refStyle.boxShadow !== 'none' ? refStyle.boxShadow : '0 4px 0 rgba(10, 12, 30, 0.7)',
+      color: labelStyle ? labelStyle.color : '#cbd5e1',
+      fontFamily: labelStyle ? labelStyle.fontFamily : (refStyle ? refStyle.fontFamily : 'inherit'),
+      fontSize: labelStyle ? labelStyle.fontSize : '13px',
+      fontWeight: labelStyle ? labelStyle.fontWeight : '700',
+      letterSpacing: labelStyle ? labelStyle.letterSpacing : '0.04em',
+      cursor: 'pointer',
+      transition: 'transform 120ms ease, filter 120ms ease'
+    });
+
+    openBtn.addEventListener('pointerenter', () => {
+      openBtn.style.filter = 'brightness(1.12)';
+      openBtn.style.transform = 'translateY(-1px)';
+    });
+    openBtn.addEventListener('pointerleave', () => {
+      openBtn.style.filter = '';
+      openBtn.style.transform = '';
+    });
+    openBtn.addEventListener('pointerdown', () => {
+      openBtn.style.transform = 'translateY(1px)';
+    });
+    openBtn.addEventListener('pointerup', () => {
+      openBtn.style.transform = 'translateY(-1px)';
     });
 
     if (hud) {
+      hud.style.display = 'flex';
+      hud.style.flexDirection = 'column';
       hud.append(openBtn);
+    } else if (refCard && refCard.parentElement) {
+      refCard.parentElement.append(openBtn);
     } else {
       Object.assign(openBtn.style, {
         position: 'fixed',
@@ -219,7 +269,8 @@
     Object.assign(overlay.style, {
       position: 'fixed',
       inset: '0',
-      background: 'rgba(5, 8, 22, 0.72)',
+      background: 'rgba(6, 8, 22, 0.78)',
+      backdropFilter: 'blur(2px)',
       display: 'none',
       alignItems: 'center',
       justifyContent: 'center',
@@ -230,27 +281,27 @@
     const box = document.createElement('div');
     Object.assign(box.style, {
       width: '100%',
-      maxWidth: '340px',
-      background: '#111636',
-      border: '1px solid rgba(168, 185, 255, 0.35)',
-      borderRadius: '12px',
+      maxWidth: '350px',
+      background: '#171b3d',
+      border: '2px solid #6b78c9',
+      borderRadius: '10px',
       padding: '18px',
       color: '#f8fafc',
-      boxShadow: '0 16px 40px rgba(0, 0, 0, 0.55)',
-      fontFamily: 'inherit'
+      boxShadow: '0 8px 0 #090b1d, 0 20px 45px rgba(0, 0, 0, 0.65)',
+      fontFamily: labelStyle ? labelStyle.fontFamily : 'inherit'
     });
 
     box.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
-        <strong style="font-size:15px;">Einstellungen</strong>
-        <button id="settingsCloseBtn" type="button" aria-label="Schließen" style="background:transparent;border:1px solid rgba(255,255,255,0.25);color:#fff;border-radius:6px;padding:3px 8px;cursor:pointer;">✕</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid rgba(130,145,220,0.3);">
+        <strong style="font-size:14px;letter-spacing:0.05em;color:#fbbf24;">EINSTELLUNGEN</strong>
+        <button id="settingsCloseBtn" type="button" aria-label="Schließen" style="background:#23295c;border:2px solid #6b78c9;color:#fff;border-radius:6px;padding:3px 9px;font-family:inherit;font-size:12px;cursor:pointer;">✕</button>
       </div>
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);margin-bottom:12px;">
-        <span style="font-size:13px;">Hintergrundmusik</span>
-        <button id="settingsMusicToggle" type="button" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(255,255,255,0.3);background:#26316b;color:#fff;font-size:12px;font-weight:600;cursor:pointer;">AUS</button>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);margin-bottom:12px;">
+        <span style="font-size:12px;letter-spacing:0.03em;">Musik</span>
+        <button id="settingsMusicToggle" type="button" style="padding:6px 14px;border-radius:6px;border:2px solid #7c8be0;background:#2a3373;color:#fff;font-family:inherit;font-size:12px;font-weight:700;cursor:pointer;">AUS</button>
       </div>
-      <div style="padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.05);font-size:12px;line-height:1.5;color:#cbd5e1;">
-        <div style="color:#f8fafc;font-weight:600;margin-bottom:2px;">Inhaber</div>
+      <div style="padding:11px 12px;border-radius:8px;background:rgba(10,13,32,0.55);border:1px solid rgba(130,145,220,0.25);font-size:12px;line-height:1.55;color:#cbd5e1;">
+        <div style="color:#fbbf24;font-weight:700;margin-bottom:3px;font-size:11px;letter-spacing:0.04em;">INHABER</div>
         <div>David &amp; Sami</div>
       </div>
     `;
@@ -357,7 +408,7 @@
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
     } else {
-      // FALSCH: Serie +1, Zahl sperren, Emoji lacht (ohne Lachen-Sound) + Fehl-Sound
+      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + Sound
       state.streak++;
       state.tried.add(n);
       save();
@@ -367,6 +418,7 @@
       Anim.verdict('FALSCH!', false);
       updateCompanion('laugh', mock(n));
       playSound('wrong');
+      playSound('smileyLaugh');
       Anim.burst(x, y, false);
       Anim.shake();
       renderHud('streak');
