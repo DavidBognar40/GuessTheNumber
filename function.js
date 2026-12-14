@@ -27,6 +27,10 @@ function compareGuess(guess, secret) {
     if (guess === secret) return 'hit';
     return guess < secret ? 'low' : 'high';
   }
+
+function getTriedCount() {
+    return state.tried instanceof Set ? state.tried.size : 0;
+  }
   
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
