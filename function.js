@@ -19,33 +19,65 @@
     try { localStorage.setItem(KEY, JSON.stringify({ best: state.best, streak: state.streak })); } catch {}
   };
 
-function isValidGuess(val) {
-  return Number.isInteger(val) && val >= 1 && val <= 10;
-}
+  function isValidGuess(val) {
+    return Number.isInteger(val) && val >= 1 && val <= 10;
+  }
 
-function compareGuess(guess, secret) {
+  function compareGuess(guess, secret) {
     if (guess === secret) return 'hit';
     return guess < secret ? 'low' : 'high';
   }
 
-function getTriedCount() {
+  function getTriedCount() {
     return state.tried instanceof Set ? state.tried.size : 0;
   }
 
-function resetSavedScores() {
+  function resetSavedScores() {
     state.best = 0;
     state.streak = 0;
     save();
     renderHud();
   }
 
-function updateCompanion(mood, text) {
+  function updateCompanion(mood, text) {
     if (typeof Anim !== 'undefined') {
       if (mood && typeof Anim.setMood === 'function') Anim.setMood(mood);
       if (text && typeof Anim.speak === 'function') Anim.speak(text);
     }
   }
-  
+
+  function playSound(type) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+
+      const beep = (freq, start, duration, wave = 'square', gainVal = 0.08) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = wave;
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(gainVal, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + duration);
+      };
+
+      if (type === 'laugh') {
+        beep(520, 0, 0.09, 'square');
+        beep(640, 0.11, 0.09, 'square');
+        beep(520, 0.22, 0.09, 'square');
+        beep(680, 0.33, 0.12, 'square');
+      } else if (type === 'annoyed') {
+        beep(260, 0, 0.18, 'sawtooth');
+        beep(190, 0.20, 0.25, 'sawtooth');
+      }
+    } catch {}
+  }
+
   function renderHud(bumpWhich) {
     bestEl.textContent = state.best;
     streakEl.textContent = state.streak;
@@ -111,7 +143,7 @@ function updateCompanion(mood, text) {
     slot.classList.remove('locked');
 
     if (n === state.secret) {
-      // RICHTIG: Highscore prüfen, Serie zurücksetzen, Emoji genervt
+      // RICHTIG: Highscore prüfen, Serie zurücksetzen, Emoji nervig + Sound
       const fails = state.streak;
       const record = fails > state.best;
       if (record) state.best = fails;
@@ -119,13 +151,13 @@ function updateCompanion(mood, text) {
       save();
       slot.classList.add('win');
       Anim.verdict('RICHTIG!', true);
-      Anim.setMood('annoyed');
-      Anim.speak(annoyedText(fails) + (record ? ' Neuer Highscore, übrigens.' : ''));
+      updateCompanion('annoyed', annoyedText(fails) + (record ? ' Neuer Highscore, übrigens.' : ''));
+      playSound('annoyed');
       Anim.burst(x, y, true);
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
     } else {
-      // FALSCH: Serie +1, Zahl sperren, Emoji lacht
+      // FALSCH: Serie +1, Zahl sperren, Emoji lacht + Sound
       state.streak++;
       state.tried.add(n);
       save();
@@ -133,8 +165,8 @@ function updateCompanion(mood, text) {
       slot.disabled = true;
       slot.firstElementChild.textContent = 'X';
       Anim.verdict('FALSCH!', false);
-      Anim.setMood('laugh');
-      Anim.speak(mock(n));
+      updateCompanion('laugh', mock(n));
+      playSound('laugh');
       Anim.burst(x, y, false);
       Anim.shake();
       renderHud('streak');
