@@ -127,21 +127,26 @@
 
   // Klares 8-Bit-Pixel-Lachen mit genervt-spöttischem Unterton bei jedem Fehlversuch
   function playSmileyLaughRandom() {
-    const syllables = 4; // Klare "Ha - ha - ha - ha"-Kadenz
+    const syllables = 4;
     const basePitch = 580 + Math.random() * 90;
     let cursor = 0.16;
 
     for (let i = 0; i < syllables; i++) {
-      // Genervt-lachende Kurve: erst hoch (Pixel-Ha), dann leicht genervt abfallend
       const pitch = basePitch + (i % 2 === 0 ? 0 : 110) - i * 22;
       tone(pitch, cursor, 0.085, 'square', 0.095, pitch * 1.14);
       tone(pitch * 0.68, cursor + 0.045, 0.065, 'sawtooth', 0.065, pitch * 0.46);
       cursor += 0.125;
     }
 
-    // Genervtes Seufz-Lachen am Ende ("heh-ugh")
     tone(420, cursor + 0.02, 0.09, 'square', 0.08, 310);
     tone(260, cursor + 0.12, 0.14, 'sawtooth', 0.07, 155);
+  }
+
+  // Genervter Emoji-Sound ("Tch / grr-ugh"), wenn das Emoji genervt reagiert
+  function playAnnoyedSound() {
+    tone(310, 0.18, 0.11, 'sawtooth', 0.085, 220);
+    tone(235, 0.31, 0.12, 'sawtooth', 0.085, 165);
+    tone(175, 0.45, 0.20, 'square', 0.075, 105);
   }
 
   function startBgMusic() {
@@ -152,10 +157,7 @@
     const tick = () => {
       if (!bgEnabled) return;
       const ctx = getAudioCtx();
-      if (!ctx) return;
-      if (ctx.state === 'suspended') {
-        ctx.resume().catch(() => {});
-      }
+      if (!ctx || ctx.state !== 'running') return;
       tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.055);
       idx++;
     };
@@ -202,8 +204,6 @@
       getAudioCtx(true);
       if (!bgTimer) {
         startBgMusic();
-      } else {
-        tone(130.81, 0, 0.16, 'triangle', 0.05);
       }
     };
     addEventListener('pointerdown', unlock, { passive: true });
@@ -215,8 +215,10 @@
     try {
       if (type === 'wrong' || type === 'fail') {
         playWrongRandom();
-      } else if (type === 'win' || type === 'annoyed') {
+      } else if (type === 'win') {
         playWinRandom();
+      } else if (type === 'annoyed') {
+        playAnnoyedSound();
       } else if (type === 'smileyLaugh' || type === 'laugh') {
         playSmileyLaughRandom();
       } else if (type === 'bgToggle') {
@@ -471,7 +473,7 @@
     slot.classList.remove('locked');
 
     if (n === state.secret) {
-      // RICHTIG: Highscore prüfen, Serie zurücksetzen, Emoji nervig + Sound
+      // RICHTIG: Highscore prüfen, Serie zurücksetzen, Emoji nervig + Nerven-Sound
       const fails = state.streak;
       const record = fails > state.best;
       if (record) state.best = fails;
@@ -481,6 +483,7 @@
       Anim.verdict('RICHTIG!', true);
       updateCompanion('annoyed', annoyedText(fails) + (record ? ' Neuer Highscore, übrigens.' : ''));
       playSound('win');
+      playSound('annoyed');
       Anim.burst(x, y, true);
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
