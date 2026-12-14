@@ -46,34 +46,144 @@
     }
   }
 
+  /* ---------- Audio / Retro SFX ---------- */
+  let audioCtx = null;
+  let bgTimer = null;
+  let bgEnabled = false;
+
+  function getAudioCtx() {
+    if (typeof window === 'undefined') return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    if (!audioCtx) audioCtx = new Ctx();
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function tone(freq, startOffset, duration, wave = 'square', gainVal = 0.06, slideToFreq = null) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + startOffset;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideToFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideToFreq), now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(gainVal, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playWrongRandom() {
+    const variant = Math.floor(Math.random() * 4);
+    if (variant === 0) {
+      tone(210, 0, 0.16, 'sawtooth', 0.06, 120);
+    } else if (variant === 1) {
+      tone(300, 0, 0.08, 'square', 0.05);
+      tone(220, 0.09, 0.14, 'square', 0.05);
+    } else if (variant === 2) {
+      tone(170, 0, 0.11, 'triangle', 0.08);
+      tone(145, 0.12, 0.15, 'triangle', 0.08);
+    } else {
+      tone(360, 0, 0.06, 'sawtooth', 0.05, 250);
+      tone(240, 0.07, 0.06, 'sawtooth', 0.05, 160);
+      tone(150, 0.14, 0.14, 'sawtooth', 0.05, 95);
+    }
+  }
+
+  function playWinRandom() {
+    const variant = Math.floor(Math.random() * 4);
+    if (variant === 0) {
+      tone(523.25, 0, 0.09, 'square', 0.055);
+      tone(659.25, 0.09, 0.09, 'square', 0.055);
+      tone(783.99, 0.18, 0.18, 'square', 0.06);
+    } else if (variant === 1) {
+      tone(440, 0, 0.08, 'triangle', 0.07);
+      tone(554.37, 0.08, 0.08, 'triangle', 0.07);
+      tone(659.25, 0.16, 0.08, 'triangle', 0.07);
+      tone(880, 0.24, 0.22, 'triangle', 0.075);
+    } else if (variant === 2) {
+      tone(587.33, 0, 0.08, 'square', 0.05);
+      tone(880, 0.09, 0.22, 'square', 0.055);
+    } else {
+      tone(392, 0, 0.07, 'square', 0.05);
+      tone(523.25, 0.07, 0.07, 'square', 0.05);
+      tone(659.25, 0.14, 0.07, 'square', 0.05);
+      tone(783.99, 0.21, 0.09, 'square', 0.055);
+      tone(1046.5, 0.30, 0.24, 'square', 0.06);
+    }
+  }
+
+  function playSmileyLaughRandom() {
+    const syllables = 3 + Math.floor(Math.random() * 3); // 3 bis 5 Silben
+    const basePitch = 460 + Math.random() * 140;
+    let cursor = 0;
+
+    for (let i = 0; i < syllables; i++) {
+      const step = 0.09 + Math.random() * 0.04;
+      const pitch = basePitch + (i % 2 === 0 ? 0 : 110 + Math.random() * 60);
+      tone(pitch, cursor, 0.065, 'square', 0.055, pitch * 1.08);
+      tone(pitch * 0.85, cursor + 0.045, 0.045, 'square', 0.035);
+      cursor += step;
+    }
+  }
+
+  function startBgMusic() {
+    if (bgTimer) return;
+    const notes = [130.81, 164.81, 196.00, 164.81, 146.83, 174.61, 220.00, 174.61];
+    let idx = 0;
+
+    const tick = () => {
+      if (!bgEnabled) return;
+      if (audioCtx && audioCtx.state === 'running') {
+        tone(notes[idx % notes.length], 0, 0.22, 'triangle', 0.022);
+        idx++;
+      }
+    };
+
+    tick();
+    bgTimer = setInterval(tick, 320);
+  }
+
+  function stopBgMusic() {
+    if (bgTimer) {
+      clearInterval(bgTimer);
+      bgTimer = null;
+    }
+  }
+
+  function toggleBgMusic() {
+    bgEnabled = !bgEnabled;
+    if (bgEnabled) {
+      getAudioCtx();
+      startBgMusic();
+    } else {
+      stopBgMusic();
+    }
+    return bgEnabled;
+  }
+
   function playSound(type) {
     try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const now = ctx.currentTime;
-
-      const beep = (freq, start, duration, wave = 'square', gainVal = 0.08) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, now + start);
-        gain.gain.setValueAtTime(gainVal, now + start);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + start + duration);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + start);
-        osc.stop(now + start + duration);
-      };
-
-      if (type === 'laugh') {
-        beep(520, 0, 0.09, 'square');
-        beep(640, 0.11, 0.09, 'square');
-        beep(520, 0.22, 0.09, 'square');
-        beep(680, 0.33, 0.12, 'square');
-      } else if (type === 'annoyed') {
-        beep(260, 0, 0.18, 'sawtooth');
-        beep(190, 0.20, 0.25, 'sawtooth');
+      if (type === 'wrong' || type === 'fail') {
+        playWrongRandom();
+      } else if (type === 'win' || type === 'annoyed') {
+        playWinRandom();
+      } else if (type === 'smileyLaugh' || type === 'laugh') {
+        playSmileyLaughRandom();
+      } else if (type === 'bgToggle') {
+        toggleBgMusic();
       }
     } catch {}
   }
@@ -127,6 +237,7 @@
   /* ---------- Spiellogik ---------- */
   function guess(n) {
     if (state.busy || state.tried.has(n)) return;
+    getAudioCtx();
     state.busy = true;
     axis.classList.add('busy');
     const slot = slots[n - 1];
@@ -152,7 +263,7 @@
       slot.classList.add('win');
       Anim.verdict('RICHTIG!', true);
       updateCompanion('annoyed', annoyedText(fails) + (record ? ' Neuer Highscore, übrigens.' : ''));
-      playSound('annoyed');
+      playSound('win');
       Anim.burst(x, y, true);
       renderHud(record ? 'best' : 'streak');
       setTimeout(newRound, 3200);
@@ -166,7 +277,8 @@
       slot.firstElementChild.textContent = 'X';
       Anim.verdict('FALSCH!', false);
       updateCompanion('laugh', mock(n));
-      playSound('laugh');
+      playSound('wrong');
+      playSound('smileyLaugh');
       Anim.burst(x, y, false);
       Anim.shake();
       renderHud('streak');
